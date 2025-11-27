@@ -11,7 +11,7 @@ logging.basicConfig(level=logging.INFO)
 # HARD-CODED TWILIO CREDENTIALS (replace with yours)
 # ------------------------------------------
 TWILIO_SID = "AC4dba388fb958e1b20dfed8c0394f499f"      # ← Your Twilio SID
-TWILIO_AUTH = "07936bb092860a72118c80a4c91f32af"               # ← Your Twilio Auth Token
+TWILIO_AUTH = "47f04e71a46a9bec4601b9da85f67d65"               # ← Your Twilio Auth Token
 TWILIO_NUMBER = "+15744657235"                      # ← Your Twilio Number
 
 client = Client(TWILIO_SID, TWILIO_AUTH)
@@ -123,3 +123,4 @@ def view_responses():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port, debug=True)
+
