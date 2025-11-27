@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Bulk Call Dialer</title>
+    <style>
+        body { font-family: Arial; padding: 40px; }
+        textarea { width: 300px; height: 120px; }
+        button { padding: 10px 20px; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+    <h2>Bulk Phone Dialer</h2>
+
+    <form action="/call" method="POST">
+        <label>Enter phone numbers (comma separated):</label><br>
+        <textarea name="numbers" placeholder="+1234567890, +1987654321"></textarea><br><br>
+
+        <button type="submit">Start Calling</button>
+    </form>
+
+</body>
+</html>
+
