@@ -3,7 +3,7 @@ import logging
 from flask import Flask, request, Response, render_template
 from twilio.twiml.voice_response import VoiceResponse
 from twilio.rest import Client
-import google.generativeai as genai
+import requests
 
 app = Flask(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -15,37 +15,44 @@ TWILIO_NUMBER = "+15744657235"
 
 client = Client(TWILIO_SID, TWILIO_AUTH)
 
-# ---------------- GEMINI ----------------
-GENAI_API_KEY = "AIzaSyA9r6JNJrkapYsjr1AVllHlaXMrDxDykrM"
-genai.configure(api_key=GENAI_API_KEY)
+# ---------------- DEEPGRAM ----------------
+DEEPGRAM_API_KEY = "f8644205d56e8ad5e68d8f0b5484540d7ba40ff2"  # Replace with your test API key
+DEEPGRAM_URL = "https://api.deepgram.com/v1/listen"
 
-def classify_with_gemini(text):
-    model = genai.GenerativeModel("gemini-pro")
-    prompt = f"""
-    Analyze the following phone-call voice transcript in ANY language:
-
-    "{text}"
-
-    Classify the user's intent as one of:
-
-    - POSITIVE (interested, agrees, accepts)
-    - NEGATIVE (uninterested, refuses, rejects)
-    - NEUTRAL (unclear, unsure)
-    - INVALID (noise, no speech, irrelevant)
-
-    Respond with ONLY the single word:
-    POSITIVE, NEGATIVE, NEUTRAL or INVALID.
-    """
+def transcribe_with_deepgram(audio_url):
+    """Send recording URL to Deepgram and return transcript"""
     try:
-        ai_response = model.generate_content(prompt)
-        classification = ai_response.text.strip().upper()
-        if classification not in ["POSITIVE", "NEGATIVE", "NEUTRAL", "INVALID"]:
-            logging.warning(f"Unexpected Gemini response: {classification}")
-            return "INVALID"
-        return classification
+        headers = {"Authorization": f"Token {DEEPGRAM_API_KEY}"}
+        payload = {"url": audio_url, "punctuate": True}
+        response = requests.post(DEEPGRAM_URL, headers=headers, json=payload, timeout=15)
+        response.raise_for_status()
+        data = response.json()
+        transcript = (
+            data.get("results", {})
+                .get("channels", [])[0]
+                .get("alternatives", [])[0]
+                .get("transcript", "")
+        )
+        return transcript.strip()
     except Exception as e:
-        logging.error(f"Gemini API error: {e}")
-        return "ERROR"
+        logging.error(f"Deepgram transcription error: {e}")
+        return ""
+
+def classify_intent(text):
+    """Simple keyword-based classification"""
+    if not text:
+        return "INVALID"
+    
+    text_lower = text.lower()
+    positive_keywords = ["yes", "interested", "ok", "sure", "accept", "agree"]
+    negative_keywords = ["no", "not interested", "reject", "decline", "cancel"]
+    
+    if any(word in text_lower for word in positive_keywords):
+        return "POSITIVE"
+    elif any(word in text_lower for word in negative_keywords):
+        return "NEGATIVE"
+    else:
+        return "NEUTRAL"
 
 # ---------------- ROUTES ----------------
 @app.route("/", methods=["GET"])
@@ -87,15 +94,17 @@ def voice():
 
 @app.route("/gather", methods=["POST"])
 def gather():
-    speech = (request.form.get("SpeechResult") or "").strip()
+    recording_url = request.form.get("RecordingUrl")  # Twilio recording URL
     caller = request.form.get("To", "unknown")
-    logging.info(f"Caller {caller} said: '{speech}'")
-
-    classification = classify_with_gemini(speech)
-
+    
+    speech = transcribe_with_deepgram(recording_url) if recording_url else ""
+    classification = classify_intent(speech)
+    
+    logging.info(f"Caller {caller} said: '{speech}' -> {classification}")
+    
     with open("responses.txt", "a", encoding="utf-8") as f:
         f.write(f"{caller}|{speech}|{classification}\n")
-
+    
     resp = VoiceResponse()
     if classification == "POSITIVE":
         resp.play(url=request.url_root + "static/positive.mp3")
@@ -103,7 +112,7 @@ def gather():
         resp.play(url=request.url_root + "static/negative.mp3")
     else:
         resp.say("Thank you for your response. Your answer has been recorded.")
-
+    
     return Response(str(resp), mimetype="application/xml")
 
 @app.route("/responses", methods=["GET"])
@@ -124,7 +133,7 @@ def view_responses():
         <tr>
             <th>Caller</th>
             <th>Spoken Response</th>
-            <th>AI Classification</th>
+            <th>Classification</th>
         </tr>
     """
     for caller, response, classification in rows:
