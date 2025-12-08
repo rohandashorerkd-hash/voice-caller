@@ -16,7 +16,7 @@ TWILIO_NUMBER = "+15744657235"
 client = Client(TWILIO_SID, TWILIO_AUTH)
 
 # ---------------- GEMINI ----------------
-GENAI_API_KEY = "AIzaSyAJKA9d3e0uP16C0Z-6WovdWVcpiH8qFg8"  # replace with your key
+GENAI_API_KEY = "AIzaSyA9r6JNJrkapYsjr1AVllHlaXMrDxDykrM"
 genai.configure(api_key=GENAI_API_KEY)
 
 def classify_with_gemini(text):
@@ -38,8 +38,13 @@ def classify_with_gemini(text):
     """
     try:
         ai_response = model.generate_content(prompt)
-        return ai_response.text.strip().upper()
-    except:
+        classification = ai_response.text.strip().upper()
+        if classification not in ["POSITIVE", "NEGATIVE", "NEUTRAL", "INVALID"]:
+            logging.warning(f"Unexpected Gemini response: {classification}")
+            return "INVALID"
+        return classification
+    except Exception as e:
+        logging.error(f"Gemini API error: {e}")
         return "ERROR"
 
 # ---------------- ROUTES ----------------
@@ -54,12 +59,16 @@ def bulk_call():
     call_results = []
 
     for num in numbers:
-        call = client.calls.create(
-            to=num,
-            from_=TWILIO_NUMBER,
-            url=request.url_root + "voice"
-        )
-        call_results.append({num: call.sid})
+        try:
+            call = client.calls.create(
+                to=num,
+                from_=TWILIO_NUMBER,
+                url=request.url_root + "voice"
+            )
+            call_results.append({num: call.sid})
+        except Exception as e:
+            logging.error(f"Error calling {num}: {e}")
+            call_results.append({num: f"ERROR: {e}"})
 
     return {"status": "success", "message": f"Started {len(numbers)} calls", "details": call_results}
 
@@ -67,14 +76,20 @@ def bulk_call():
 def voice():
     resp = VoiceResponse()
     resp.play(url=request.url_root + "static/intro.mp3")
-    resp.gather(input="speech", action=request.url_root + "gather", method="POST", timeout=2, speechTimeout="auto")
+    resp.gather(
+        input="speech",
+        action=request.url_root + "gather",
+        method="POST",
+        timeout=5,
+        speechTimeout="auto"
+    )
     return Response(str(resp), mimetype="application/xml")
 
 @app.route("/gather", methods=["POST"])
 def gather():
     speech = (request.form.get("SpeechResult") or "").strip()
     caller = request.form.get("To", "unknown")
-    logging.info(f"Caller {caller} said: {speech}")
+    logging.info(f"Caller {caller} said: '{speech}'")
 
     classification = classify_with_gemini(speech)
 
@@ -87,7 +102,7 @@ def gather():
     elif classification == "NEGATIVE":
         resp.play(url=request.url_root + "static/negative.mp3")
     else:
-        resp.say("Thank you for your response.")
+        resp.say("Thank you for your response. Your answer has been recorded.")
 
     return Response(str(resp), mimetype="application/xml")
 
@@ -120,4 +135,3 @@ def view_responses():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port, debug=True)
-
