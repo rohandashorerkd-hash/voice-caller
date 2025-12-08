@@ -10,7 +10,7 @@ logging.basicConfig(level=logging.INFO)
 
 # ---------------- TWILIO ----------------
 TWILIO_SID = "AC4dba388fb958e1b20dfed8c0394f499f"
-TWILIO_AUTH = "47f04e71a46a9bec4601b9da85f67d65"
+TWILIO_AUTH = "79cd6515c80caabfb04da8b96168759a"
 TWILIO_NUMBER = "+15744657235"
 
 client = Client(TWILIO_SID, TWILIO_AUTH)
@@ -120,3 +120,4 @@ def view_responses():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port, debug=True)
+
