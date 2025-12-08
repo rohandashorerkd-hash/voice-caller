@@ -1,1 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Bulk Call Dialer</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            padding: 40px; 
+            background-color: #f7f7f7;
+        }
+        h2 {
+            color: #333;
+        }
+        textarea { 
+            width: 400px; 
+            height: 120px; 
+            padding: 10px;
+            font-size: 14px;
+        }
+        button { 
+            padding: 10px 20px; 
+            font-size: 16px; 
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Bulk Phone Dialer</h2>
+
+    <form action="/call" method="POST">
+        <label>Enter phone numbers (comma separated):</label><br>
+        <textarea name="numbers" placeholder="+1234567890, +1987654321"></textarea><br><br>
+
+        <button type="submit">Start Calling</button>
+    </form>
+
+    <br><br>
+    <a href="/responses">View Responses</a>
+
+    <p style="margin-top: 40px; font-size: 12px; color: #666;">
+        Powered by Twilio & Deepgram API (for test/demo purposes)
+    </p>
+
+</body>
+</html>
+
 
